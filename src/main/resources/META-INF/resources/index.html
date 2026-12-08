@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wire Transfer Compliance Service</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f4f5f7; color: #333; }
+        header { background: #1a1a2e; color: #fff; padding: 1rem 2rem; }
+        header h1 { font-size: 1.4rem; font-weight: 500; }
+        header span { font-size: 0.85rem; color: #aaa; }
+        .container { max-width: 960px; margin: 2rem auto; padding: 0 1rem; }
+        .card { background: #fff; border-radius: 8px; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .card h2 { font-size: 1.1rem; margin-bottom: 1rem; color: #1a1a2e; }
+        textarea { width: 100%; height: 120px; padding: 0.75rem; border: 1px solid #ddd; border-radius: 4px; font-family: monospace; font-size: 0.9rem; resize: vertical; }
+        button { background: #e00; color: #fff; border: none; padding: 0.6rem 1.5rem; border-radius: 4px; cursor: pointer; font-size: 0.9rem; margin-top: 0.75rem; }
+        button:hover { background: #c00; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        th { background: #f0f0f0; text-align: left; padding: 0.5rem 0.75rem; border-bottom: 2px solid #ddd; }
+        td { padding: 0.5rem 0.75rem; border-bottom: 1px solid #eee; }
+        .pass { color: #0a7; font-weight: 600; }
+        .fail { color: #d00; font-weight: 600; }
+        .review { color: #e80; font-weight: 600; }
+        #results:empty::after { content: 'Submit a transaction to see results.'; color: #999; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Acme Inc. &mdash; Wire Transfer Compliance Service</h1>
+        <span>Regulatory Compliance Checking</span>
+    </header>
+    <div class="container">
+        <div class="card">
+            <h2>Check Transaction</h2>
+            <textarea id="txInput">{
+  "transactionId": "TXN-100",
+  "amount": 15000.00,
+  "currency": "USD",
+  "type": "INTERNATIONAL",
+  "source": { "name": "Acme Corp", "country": "US" },
+  "destination": { "name": "Partner GmbH", "country": "DE" }
+}</textarea>
+            <button onclick="submitCheck()">Run Compliance Check</button>
+        </div>
+        <div class="card">
+            <h2>Results</h2>
+            <div id="results"></div>
+        </div>
+        <div class="card">
+            <h2>Active Rules</h2>
+            <div id="rules"></div>
+        </div>
+    </div>
+    <script>
+        async function submitCheck() {
+            const body = document.getElementById('txInput').value;
+            const res = await fetch('/api/compliance/check', {
+                method: 'POST', headers: {'Content-Type': 'application/json'}, body
+            });
+            const checks = await res.json();
+            let html = '<table><tr><th>Rule</th><th>Status</th><th>Transaction</th></tr>';
+            checks.forEach(c => {
+                const cls = c.status.toLowerCase();
+                html += `<tr><td>${c.ruleName}</td><td class="${cls}">${c.status}</td><td>${c.transactionId}</td></tr>`;
+            });
+            html += '</table>';
+            document.getElementById('results').innerHTML = html;
+        }
+        async function loadRules() {
+            const res = await fetch('/api/compliance/rules');
+            const rules = await res.json();
+            let html = '<table><tr><th>ID</th><th>Name</th><th>Description</th><th>Threshold</th></tr>';
+            rules.forEach(r => {
+                html += `<tr><td>${r.id}</td><td>${r.name}</td><td>${r.description}</td><td>${r.threshold > 0 ? '$' + r.threshold.toLocaleString() : '—'}</td></tr>`;
+            });
+            html += '</table>';
+            document.getElementById('rules').innerHTML = html;
+        }
+        loadRules();
+    </script>
+</body>
+</html>
